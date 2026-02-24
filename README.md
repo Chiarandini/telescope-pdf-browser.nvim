@@ -4,6 +4,7 @@ A Telescope extension for browsing directories and opening files with the macOS
 default application. PDF files display metadata (title, author, page count, etc.)
 and an attempted first-page preview in the Telescope preview pane.
 
+
 ## Features
 
 - **File browser** — browse any directory with Telescope's fuzzy finder
