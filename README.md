@@ -149,6 +149,7 @@ echo 'export PATH="/opt/homebrew/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 
 Full documentation is available in Neovim after installation:
 
+
 ```
 :help telescope-pdf-browser
 ```
