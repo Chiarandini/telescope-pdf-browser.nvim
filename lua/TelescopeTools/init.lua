@@ -201,16 +201,11 @@ end
 -- Utility function to check system readiness
 function M.check_system_readiness()
   local deps = check_dependencies()
-
-  print("📋 PDF Preview System Check:")
-  print("pdftoppm: " .. (deps.pdftoppm and "✅" or "❌"))
-  print("pdfinfo:  " .. (deps.pdfinfo and "✅" or "❌"))
-
   if not deps.all_available then
     print("\n💡 Install missing dependencies with:")
+	print("pdftoppm: " .. (deps.pdftoppm and "✅" or "❌"))
+	print("pdfinfo:  " .. (deps.pdfinfo and "✅" or "❌"))
     print("brew install poppler")
-  else
-    print("\n🎉 All dependencies available!")
   end
 
   return deps.all_available

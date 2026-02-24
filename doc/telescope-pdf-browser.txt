@@ -1,0 +1,182 @@
+*telescope-pdf-browser.txt*   Browse directories and open files with PDF preview
+
+                                                     *telescope-pdf-browser*
+
+TELESCOPE PDF BROWSER
+
+1. Intro .................... |telescope-pdf-browser-intro|
+2. Requirements ............. |telescope-pdf-browser-requirements|
+3. Setup .................... |telescope-pdf-browser-setup|
+4. Usage .................... |telescope-pdf-browser-usage|
+5. Configuration ............ |telescope-pdf-browser-config|
+6. Commands ................. |telescope-pdf-browser-commands|
+7. Keybindings .............. |telescope-pdf-browser-keybindings|
+8. How it works ............. |telescope-pdf-browser-internals|
+
+==============================================================================
+1. INTRO                                      *telescope-pdf-browser-intro*
+
+telescope-pdf-browser.nvim is a Telescope extension for browsing directories
+and opening files with the macOS default application. When a PDF file is
+focused in the picker, the preview pane shows PDF metadata (title, author,
+page count, etc.) extracted by `pdfinfo`, plus the path to a rendered
+first-page image produced asynchronously by `pdftoppm`.
+
+Non-PDF files display a short informational message in the preview pane.
+
+==============================================================================
+2. REQUIREMENTS                        *telescope-pdf-browser-requirements*
+
+  • nvim-telescope/telescope.nvim
+  • nvim-lua/plenary.nvim
+  • poppler system tools: pdftoppm, pdfinfo
+
+    Install on macOS:  brew install poppler
+
+==============================================================================
+3. SETUP                                      *telescope-pdf-browser-setup*
+
+Load and configure the extension inside your Neovim config: >
+
+  require("telescope").setup({
+    extensions = {
+      pdf_browser = {
+        -- all keys are optional; defaults are shown
+        preview_width = 800,
+      },
+    },
+  })
+
+  require("telescope").load_extension("pdf_browser")
+<
+
+Suggested keybindings: >
+
+  local pdf = require("telescope").extensions.pdf_browser
+
+  vim.keymap.set("n", "<leader>fo",
+    function() pdf.browse(vim.fn.getcwd()) end,
+    { desc = "Browse files (PDF preview)" })
+
+  vim.keymap.set("n", "<leader>fb",
+    function() pdf.browse(vim.fn.expand("~/Documents/Books")) end,
+    { desc = "Browse books" })
+<
+
+==============================================================================
+4. USAGE                                      *telescope-pdf-browser-usage*
+
+Open the picker for the current working directory: >
+
+  :Telescope pdf_browser
+<
+
+To browse a specific directory from Lua: >
+
+  :lua require("telescope").extensions.pdf_browser.browse("~/Documents")
+<
+
+  • Typing in the prompt filters files by name as usual.
+
+  • When a PDF file is highlighted, the preview pane asynchronously shows
+    PDF metadata and the path of the rendered first-page image.
+
+  • Pressing `<CR>` opens the selected file with the macOS `open` command
+    (the default application for that file type). The picker closes
+    immediately.
+
+To check that the required system tools are available: >
+
+  :PdfBrowserCheck
+<
+
+==============================================================================
+5. CONFIGURATION                           *telescope-pdf-browser-config*
+
+All options are passed in the `extensions.pdf_browser` table during
+`telescope.setup()`.
+
+preview_width ~
+    Type:    integer
+    Default: `800`
+
+    Pixel width passed to `pdftoppm -scale-to-x` when rendering the first
+    page of a PDF. Smaller values (e.g. `400`) produce faster previews at
+    the cost of image quality. Larger values are sharper but slower.
+
+==============================================================================
+6. COMMANDS                               *telescope-pdf-browser-commands*
+
+:Telescope pdf_browser                         *:Telescope-pdf_browser*
+
+    Open the file-browser picker for the current working directory.
+
+:PdfBrowserCheck                                    *:PdfBrowserCheck*
+
+    Check whether `pdftoppm` and `pdfinfo` are available on `PATH` and
+    print their status. Reports install instructions when either tool is
+    missing.
+
+==============================================================================
+7. KEYBINDINGS                         *telescope-pdf-browser-keybindings*
+
+Inside the Telescope prompt the following mappings are active:
+
+  <CR>    (insert and normal mode)
+      Open the selected file with the macOS default application and close
+      the picker. This replaces Telescope's default open-in-buffer action.
+
+  <Esc>, <C-c>
+      Close the picker without opening anything (standard Telescope behaviour).
+
+Suggested config-level mappings: >
+
+  local pdf = require("telescope").extensions.pdf_browser
+
+  -- Browse current working directory
+  vim.keymap.set("n", "<leader>fo",
+    function() pdf.browse(vim.fn.getcwd()) end,
+    { desc = "Browse files (PDF preview)" })
+
+  -- Browse a fixed directory
+  vim.keymap.set("n", "<leader>fb",
+    function() pdf.browse(vim.fn.expand("~/Documents/Books")) end,
+    { desc = "Browse books" })
+
+  -- Check system dependencies
+  vim.keymap.set("n", "<leader>fP",
+    pdf.check_system,
+    { desc = "PDF browser: check system" })
+<
+
+==============================================================================
+8. HOW IT WORKS                          *telescope-pdf-browser-internals*
+
+Preview generation ~
+
+  1. When a PDF file is focused, `pdftoppm` is launched via `vim.fn.jobstart`
+     with the flags `-f 1 -l 1 -png -scale-to-x <preview_width> -scale-to-y -1`
+     so only the first page is rendered.
+
+  2. pdftoppm writes the output to a temporary directory as `p-1.png`
+     (it always appends the page number to the supplied prefix).
+
+  3. When the job exits successfully, the preview buffer is populated with
+     the image path and the output of `pdfinfo` (title, author, subject,
+     pages, creator, …).
+
+  4. The temporary directory is deleted unconditionally after the job exits.
+
+  The conversion runs entirely in the background — the editor is never
+  blocked, and moving to a different entry before the job completes simply
+  causes the job's `vim.schedule` callback to find a different buffer in
+  the preview pane.
+
+Missing dependencies ~
+
+  If either `pdftoppm` or `pdfinfo` is not executable, the preview pane
+  shows a diagnostic message listing which tools are missing and suggesting
+  `brew install poppler`. No conversion is attempted.
+
+==============================================================================
+vim:ft=help:tw=78:
